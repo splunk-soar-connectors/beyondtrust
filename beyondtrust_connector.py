@@ -436,7 +436,7 @@ class BeyondtrustConnector(BaseConnector):
 
         # Validity check for inactivity calculation
         if get_inactive == True and max_inactivity <= 0:
-            error_msg = f"Invalid parameter 'max_inactive_days': its value must be bigger than 0"
+            error_msg = "Invalid parameter 'max_inactive_days': its value must be bigger than 0"
             return action_result.set_status(phantom.APP_ERROR, error_msg)
 
         try:
