@@ -88,9 +88,15 @@ class BeyondtrustConnector(BaseConnector):
         """
         req_url = f"/{API_OAUTH2_ENDPOINT}"
 
-        payload = {"grant_type": "client_credentials", "client_id": self._oauth_client_id, "client_secret": self._oauth_client_secret}
+        payload = {
+            "grant_type": "client_credentials",
+            "client_id": self._oauth_client_id,
+            "client_secret": self._oauth_client_secret,
+        }
 
-        ret_val, resp_json = self._make_rest_call(req_url, action_result, data=payload, method="post")
+        ret_val, resp_json = self._make_rest_call(
+            req_url, action_result, data=payload, method="post"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -103,7 +109,12 @@ class BeyondtrustConnector(BaseConnector):
         if response.status_code == 200:
             return RetVal(phantom.APP_SUCCESS, {})
 
-        return RetVal(action_result.set_status(phantom.APP_ERROR, "Empty response and no information in the header"), None)
+        return RetVal(
+            action_result.set_status(
+                phantom.APP_ERROR, "Empty response and no information in the header"
+            ),
+            None,
+        )
 
     def _process_html_response(self, response, action_result):
         # An html response, treat it like an error
@@ -129,7 +140,12 @@ class BeyondtrustConnector(BaseConnector):
             resp_json = r.json()
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. Error: {error_message}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {error_message}"
+                ),
+                None,
+            )
 
         response_data = {BT_EP_REST_RESPONSE: resp_json, BT_EP_REST_RESPONSE_HEADERS: r.headers}
 
@@ -141,13 +157,21 @@ class BeyondtrustConnector(BaseConnector):
         rlimit_remaining = r.headers.get(BT_RATE_LIMIT_REMAINING)
         if rlimit_remaining and int(rlimit_remaining) < 1:
             self.debug_print(f"{BT_RATE_LIMIT_ERR_MSG} - {resp_json}")
-            message = BT_RESPONSE_ERROR_MESSAGE.format(status_code=r.status_code, error_text=BT_RATE_LIMIT_ERR_MSG)
+            message = BT_RESPONSE_ERROR_MESSAGE.format(
+                status_code=r.status_code, error_text=BT_RATE_LIMIT_ERR_MSG
+            )
             return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
         # Processing the error returned in json
         errors = resp_json.get("errors", None)
-        error_message = f"{resp_json.get('message')}. Error(s): {errors}" if errors else f"{resp_json.get('message')}"
-        message = BT_RESPONSE_ERROR_MESSAGE.format(status_code=r.status_code, error_text=error_message)
+        error_message = (
+            f"{resp_json.get('message')}. Error(s): {errors}"
+            if errors
+            else f"{resp_json.get('message')}"
+        )
+        message = BT_RESPONSE_ERROR_MESSAGE.format(
+            status_code=r.status_code, error_text=error_message
+        )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -190,7 +214,9 @@ class BeyondtrustConnector(BaseConnector):
         try:
             request_func = getattr(requests, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         # Create a URL to connect to
         url = f"{self._base_url}{endpoint}"
@@ -203,12 +229,16 @@ class BeyondtrustConnector(BaseConnector):
                 **kwargs,
             )
         except Exception as e:
-            error_message = f"Error Connecting to server. Details: {self._get_error_message_from_exception(e)}"
+            error_message = (
+                f"Error Connecting to server. Details: {self._get_error_message_from_exception(e)}"
+            )
             return RetVal(action_result.set_status(phantom.APP_ERROR, error_message), resp_json)
 
         return self._process_response(r, action_result)
 
-    def _make_rest_call_helper(self, action_result, endpoint, headers=None, params=None, data=None, method="get"):
+    def _make_rest_call_helper(
+        self, action_result, endpoint, headers=None, params=None, data=None, method="get"
+    ):
         """Function that helps setting REST call to the app.
 
         :param action_result: object of ActionResult class
@@ -231,8 +261,16 @@ class BeyondtrustConnector(BaseConnector):
             if phantom.is_fail(ret_val):
                 return RetVal(action_result.get_status(), None)
 
-        headers.update({"Authorization": f"Bearer {self._access_token}", "Accept": "application/json", "Content-Type": "application/json"})
-        ret_val, resp_json = self._make_rest_call(endpoint, action_result, method=method, headers=headers, params=params, data=data)
+        headers.update(
+            {
+                "Authorization": f"Bearer {self._access_token}",
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+            }
+        )
+        ret_val, resp_json = self._make_rest_call(
+            endpoint, action_result, method=method, headers=headers, params=params, data=data
+        )
 
         # If token is expired, generate a new token
         msg = action_result.get_message()
@@ -244,7 +282,9 @@ class BeyondtrustConnector(BaseConnector):
 
             headers.update({"Authorization": f"Bearer {self._access_token}"})
 
-            ret_val, resp_json = self._make_rest_call(endpoint, action_result, method=method, headers=headers, params=params, data=data)
+            ret_val, resp_json = self._make_rest_call(
+                endpoint, action_result, method=method, headers=headers, params=params, data=data
+            )
 
         if phantom.is_fail(ret_val):
             return RetVal(ret_val, resp_json)
@@ -290,7 +330,9 @@ class BeyondtrustConnector(BaseConnector):
 
         while True:
             # make rest call
-            ret_val, response = self._make_rest_call_helper(action_result, endpoint, headers=headers, params=params, method="get")
+            ret_val, response = self._make_rest_call_helper(
+                action_result, endpoint, headers=headers, params=params, method="get"
+            )
 
             if phantom.is_fail(ret_val):
                 return phantom.APP_ERROR, []
@@ -308,14 +350,20 @@ class BeyondtrustConnector(BaseConnector):
                     break
 
                 if last_page == current_page:
-                    self.save_progress(f"Page {current_page}/{last_page}. Fetched all data for endpoint '{endpoint}'")
+                    self.save_progress(
+                        f"Page {current_page}/{last_page}. Fetched all data for endpoint '{endpoint}'"
+                    )
                     break
 
                 params.update({"current_page": int(current_page) + 1})
-                self.save_progress(f"Page {current_page}/{last_page}. Fetching from next page: {params['current_page']}")
+                self.save_progress(
+                    f"Page {current_page}/{last_page}. Fetching from next page: {params['current_page']}"
+                )
 
             else:
-                next_endpoint = self._next_page(action_result, response[BT_EP_REST_RESPONSE_HEADERS].get("Link", ""))
+                next_endpoint = self._next_page(
+                    action_result, response[BT_EP_REST_RESPONSE_HEADERS].get("Link", "")
+                )
 
                 if action_result.is_fail():
                     return phantom.APP_ERROR, []
@@ -342,7 +390,9 @@ class BeyondtrustConnector(BaseConnector):
 
         self.save_progress("Connecting to endpoint")
         # make rest call
-        ret_val, _response = self._make_rest_call_helper(action_result, API_GET_ALL_ACCOUNTS, params=None, headers=None)
+        ret_val, _response = self._make_rest_call_helper(
+            action_result, API_GET_ALL_ACCOUNTS, params=None, headers=None
+        )
 
         if phantom.is_fail(ret_val):
             # the call to the 3rd party device or service failed, action result should contain all the error details
@@ -436,7 +486,9 @@ class BeyondtrustConnector(BaseConnector):
 
         try:
             # make rest call
-            ret_val, groups = self._make_paginated_call(action_result, API_GET_USER_MEMBERSHIP.format(userid=user_id))
+            ret_val, groups = self._make_paginated_call(
+                action_result, API_GET_USER_MEMBERSHIP.format(userid=user_id)
+            )
 
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
@@ -473,7 +525,10 @@ class BeyondtrustConnector(BaseConnector):
         try:
             # make rest call
             ret_val, response = self._make_rest_call_helper(
-                action_result, API_UPDATE_USER.format(userid=user_id), data=json.dumps(payload), method="patch"
+                action_result,
+                API_UPDATE_USER.format(userid=user_id),
+                data=json.dumps(payload),
+                method="patch",
             )
 
             if phantom.is_fail(ret_val):

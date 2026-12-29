@@ -38,8 +38,12 @@ BT_RATE_LIMIT_REMAINING = "X-RateLimit-Remaining"
 BT_GENERATING_ACCESS_TOKEN_MESSAGE = "Generating access token"
 
 # Error messages
-BT_ERR_MSG_UNAVAILABLE = "Error message unavailable. Please check the asset configuration and|or action parameters."
-BT_RESPONSE_ERROR_MESSAGE = "Error from server. Status Code: {status_code}. Data from server: \n{error_text}\n"
+BT_ERR_MSG_UNAVAILABLE = (
+    "Error message unavailable. Please check the asset configuration and|or action parameters."
+)
+BT_RESPONSE_ERROR_MESSAGE = (
+    "Error from server. Status Code: {status_code}. Data from server: \n{error_text}\n"
+)
 BT_ERR_MSG_NEXT_PAGE = "Unknown Link header format: next page not found"
 BT_RATE_LIMIT_ERR_MSG = "API calls rate limit reached. Please wait and retry later."
 
