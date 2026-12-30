@@ -22,7 +22,7 @@ from bs4 import BeautifulSoup
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
-from beyondtrust_consts import *
+import beyondtrust_consts as consts
 
 
 class RetVal(tuple):
@@ -59,7 +59,7 @@ class BeyondtrustConnector(BaseConnector):
         :return: error message
         """
         error_code = None
-        error_message = BT_ERR_MSG_UNAVAILABLE
+        error_message = consts.BT_ERR_MSG_UNAVAILABLE
 
         self.error_print("Error occurred:", e)
 
@@ -86,7 +86,7 @@ class BeyondtrustConnector(BaseConnector):
         :param action_result: Object of action result
         :return: status(phantom.APP_SUCCESS/phantom.APP_ERROR)
         """
-        req_url = f"/{API_OAUTH2_ENDPOINT}"
+        req_url = f"/{consts.API_OAUTH2_ENDPOINT}"
 
         payload = {
             "grant_type": "client_credentials",
@@ -101,7 +101,9 @@ class BeyondtrustConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        self._access_token = resp_json[BT_EP_REST_RESPONSE].get(BT_ACCESS_TOKEN_STRING, None)
+        self._access_token = resp_json[consts.BT_EP_REST_RESPONSE].get(
+            consts.BT_ACCESS_TOKEN_STRING, None
+        )
 
         return phantom.APP_SUCCESS
 
@@ -147,18 +149,21 @@ class BeyondtrustConnector(BaseConnector):
                 None,
             )
 
-        response_data = {BT_EP_REST_RESPONSE: resp_json, BT_EP_REST_RESPONSE_HEADERS: r.headers}
+        response_data = {
+            consts.BT_EP_REST_RESPONSE: resp_json,
+            consts.BT_EP_REST_RESPONSE_HEADERS: r.headers,
+        }
 
         # Please specify the status codes here
         if 200 <= r.status_code < 399:
             return RetVal(phantom.APP_SUCCESS, response_data)
 
         # Handle Rate Limits
-        rlimit_remaining = r.headers.get(BT_RATE_LIMIT_REMAINING)
+        rlimit_remaining = r.headers.get(consts.BT_RATE_LIMIT_REMAINING)
         if rlimit_remaining and int(rlimit_remaining) < 1:
-            self.debug_print(f"{BT_RATE_LIMIT_ERR_MSG} - {resp_json}")
-            message = BT_RESPONSE_ERROR_MESSAGE.format(
-                status_code=r.status_code, error_text=BT_RATE_LIMIT_ERR_MSG
+            self.debug_print(f"{consts.BT_RATE_LIMIT_ERR_MSG} - {resp_json}")
+            message = consts.BT_RESPONSE_ERROR_MESSAGE.format(
+                status_code=r.status_code, error_text=consts.BT_RATE_LIMIT_ERR_MSG
             )
             return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -169,7 +174,7 @@ class BeyondtrustConnector(BaseConnector):
             if errors
             else f"{resp_json.get('message')}"
         )
-        message = BT_RESPONSE_ERROR_MESSAGE.format(
+        message = consts.BT_RESPONSE_ERROR_MESSAGE.format(
             status_code=r.status_code, error_text=error_message
         )
 
@@ -274,7 +279,7 @@ class BeyondtrustConnector(BaseConnector):
 
         # If token is expired, generate a new token
         msg = action_result.get_message()
-        if msg and any(failure_message in msg for failure_message in AUTH_FAILURE_MESSAGES):
+        if msg and any(failure_message in msg for failure_message in consts.AUTH_FAILURE_MESSAGES):
             self.save_progress("Token is invalid/expired. Hence, generating a new token.")
             ret_val = self._get_token(action_result)
             if phantom.is_fail(ret_val):
@@ -307,8 +312,8 @@ class BeyondtrustConnector(BaseConnector):
             if 'rel="next"' in link:
                 return link.split(";")[0].strip(" <>")
 
-        self.save_progress(BT_ERR_MSG_NEXT_PAGE)
-        action_result.set_status(phantom.APP_ERROR, BT_ERR_MSG_NEXT_PAGE)
+        self.save_progress(consts.BT_ERR_MSG_NEXT_PAGE)
+        action_result.set_status(phantom.APP_ERROR, consts.BT_ERR_MSG_NEXT_PAGE)
         return None
 
     def _make_paginated_call(self, action_result, endpoint, headers=None, params=None):
@@ -321,7 +326,7 @@ class BeyondtrustConnector(BaseConnector):
         :param params: Dictionary of params for the rest API calls
         """
         # Maximum page size
-        page_size = BT_PAGE_SIZE
+        page_size = consts.BT_PAGE_SIZE
         result = []
         if isinstance(params, dict):
             params.update({"per_page": page_size})
@@ -337,15 +342,19 @@ class BeyondtrustConnector(BaseConnector):
             if phantom.is_fail(ret_val):
                 return phantom.APP_ERROR, []
 
-            for item in response.get(BT_EP_REST_RESPONSE):
+            for item in response.get(consts.BT_EP_REST_RESPONSE):
                 result.append(item)
 
-            if BT_USE_X_BT_PAGINATION_HEADERS:
-                current_page = response[BT_EP_REST_RESPONSE_HEADERS].get(BT_PAGINATION_CURRENT, 1)
-                last_page = response[BT_EP_REST_RESPONSE_HEADERS].get(BT_PAGINATION_LAST, None)
+            if consts.BT_USE_X_BT_PAGINATION_HEADERS:
+                current_page = response[consts.BT_EP_REST_RESPONSE_HEADERS].get(
+                    consts.BT_PAGINATION_CURRENT, 1
+                )
+                last_page = response[consts.BT_EP_REST_RESPONSE_HEADERS].get(
+                    consts.BT_PAGINATION_LAST, None
+                )
 
                 if not last_page:
-                    error_msg = f"Could not find {BT_PAGINATION_LAST} among headers in response: {response[BT_EP_REST_RESPONSE_HEADERS]}"
+                    error_msg = f"Could not find {consts.BT_PAGINATION_LAST} among headers in response: {response[consts.BT_EP_REST_RESPONSE_HEADERS]}"
                     action_result.set_status(phantom.APP_ERROR, error_msg)
                     break
 
@@ -362,7 +371,7 @@ class BeyondtrustConnector(BaseConnector):
 
             else:
                 next_endpoint = self._next_page(
-                    action_result, response[BT_EP_REST_RESPONSE_HEADERS].get("Link", "")
+                    action_result, response[consts.BT_EP_REST_RESPONSE_HEADERS].get("Link", "")
                 )
 
                 if action_result.is_fail():
@@ -382,7 +391,7 @@ class BeyondtrustConnector(BaseConnector):
         Validate the asset configuration for connectivity using supplied credentials.
         """
         action_result = self.add_action_result(ActionResult(dict(param)))
-        self.save_progress(BT_GENERATING_ACCESS_TOKEN_MESSAGE)
+        self.save_progress(consts.BT_GENERATING_ACCESS_TOKEN_MESSAGE)
 
         ret_val = self._get_token(action_result)
         if phantom.is_fail(ret_val):
@@ -391,7 +400,7 @@ class BeyondtrustConnector(BaseConnector):
         self.save_progress("Connecting to endpoint")
         # make rest call
         ret_val, _response = self._make_rest_call_helper(
-            action_result, API_GET_ALL_ACCOUNTS, params=None, headers=None
+            action_result, consts.API_GET_ALL_ACCOUNTS, params=None, headers=None
         )
 
         if phantom.is_fail(ret_val):
@@ -432,7 +441,7 @@ class BeyondtrustConnector(BaseConnector):
 
         get_inactive = param.get("inactive_only")
         get_enabled = param.get("enabled_only")
-        max_inactivity = param.get("max_inactive_days", BT_MAX_INACTIVITY_DAYS)
+        max_inactivity = param.get("max_inactive_days", consts.BT_MAX_INACTIVITY_DAYS)
 
         # Validity check for inactivity calculation
         if get_inactive == True and max_inactivity <= 0:
@@ -441,7 +450,9 @@ class BeyondtrustConnector(BaseConnector):
 
         try:
             # make rest call
-            ret_val, users = self._make_paginated_call(action_result, API_GET_USERS, params=params)
+            ret_val, users = self._make_paginated_call(
+                action_result, consts.API_GET_USERS, params=params
+            )
             tot_users = len(users)
 
             if phantom.is_fail(ret_val):
@@ -487,7 +498,7 @@ class BeyondtrustConnector(BaseConnector):
         try:
             # make rest call
             ret_val, groups = self._make_paginated_call(
-                action_result, API_GET_USER_MEMBERSHIP.format(userid=user_id)
+                action_result, consts.API_GET_USER_MEMBERSHIP.format(userid=user_id)
             )
 
             if phantom.is_fail(ret_val):
@@ -526,7 +537,7 @@ class BeyondtrustConnector(BaseConnector):
             # make rest call
             ret_val, response = self._make_rest_call_helper(
                 action_result,
-                API_UPDATE_USER.format(userid=user_id),
+                consts.API_UPDATE_USER.format(userid=user_id),
                 data=json.dumps(payload),
                 method="patch",
             )
@@ -539,7 +550,7 @@ class BeyondtrustConnector(BaseConnector):
             self.debug_print(error_msg)
             return action_result.set_status(phantom.APP_ERROR, error_msg)
 
-        action_result.add_data(response.get(BT_EP_REST_RESPONSE))
+        action_result.add_data(response.get(consts.BT_EP_REST_RESPONSE))
         summary = action_result.update_summary({})
 
         self.save_progress(f"Completed action handler for: {self.get_action_identifier()}")
