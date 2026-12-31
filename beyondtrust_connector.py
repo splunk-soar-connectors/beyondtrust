@@ -551,7 +551,7 @@ class BeyondtrustConnector(BaseConnector):
             return action_result.set_status(phantom.APP_ERROR, error_msg)
 
         action_result.add_data(response.get(consts.BT_EP_REST_RESPONSE))
-        summary = action_result.update_summary({})
+        _summary = action_result.update_summary({})
 
         self.save_progress(f"Completed action handler for: {self.get_action_identifier()}")
         return action_result.set_status(phantom.APP_SUCCESS)
