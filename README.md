@@ -4,7 +4,7 @@ Publisher: SOAR Community <br>
 Connector Version: 1.0.1 <br>
 Product Vendor: BeyondTrust <br>
 Product Name: Beyond Trust PAM <br>
-Minimum Product Version: 6.3.0
+Minimum Product Version: 7.0.0
 
 This app supports a variety of Identity and Access Management actions on BeyondTrust
 
