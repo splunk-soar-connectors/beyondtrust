@@ -1,4 +1,4 @@
-# File: beyondtrust_connector.py
+# This source file is beyondtrust_connector.py.
 #
 # Copyright (c) 2025-2026 Splunk Inc.
 #
@@ -229,7 +229,6 @@ class BeyondtrustConnector(BaseConnector):
         try:
             r = request_func(
                 url,
-                # auth=(username, password),  # basic authentication
                 verify=self._verify,
                 **kwargs,
             )
